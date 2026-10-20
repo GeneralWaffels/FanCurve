@@ -87,7 +87,7 @@ final class FileSearchSource: PanelSource {
 
     /// Opens real Spotlight when its ⌘Space shortcut is available; otherwise searches here.
     static func openSpotlightOrSearch(_ query: String = "") {
-        if !SpotlightTakeover.spotlightShortcutDisabled {
+        if !SpotlightRestore.spotlightShortcutDisabled {
             let src = CGEventSource(stateID: .combinedSessionState)
             for down in [true, false] {
                 let e = CGEvent(keyboardEventSource: src, virtualKey: CGKeyCode(kVK_Space), keyDown: down)

@@ -1,6 +1,7 @@
 import AppKit
 import Charts
 import CoreAudio
+import IOKit.ps
 import SMCKit
 import SwiftUI
 
@@ -137,8 +138,8 @@ final class AutoProfiles: ObservableObject {
 
     func matches(_ c: Condition) -> Bool {
         switch c {
-        case .battery: return Autocomplete.isOnBattery
-        case .charger: return !Autocomplete.isOnBattery
+        case .battery: return PowerSource.isOnBattery
+        case .charger: return !PowerSource.isOnBattery
         case .meeting: return Self.microphoneInUse || (calendar.meetings.contains { $0.link != nil && $0.isOngoing() })
         case .app(let bundle, _): return !NSRunningApplication.runningApplications(withBundleIdentifier: bundle).isEmpty
         }
@@ -238,5 +239,13 @@ struct AutoProfilesSection: View {
         case .app: profile = "Noctua Performance"
         }
         auto.rules.append(.init(condition: c, profile: profile))
+    }
+}
+
+/// Whether the Mac is running on battery (used by automatic fan profiles).
+enum PowerSource {
+    static var isOnBattery: Bool {
+        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue() else { return false }
+        return (IOPSGetProvidingPowerSourceType(info)?.takeUnretainedValue() as String?) == kIOPSBatteryPowerValue
     }
 }

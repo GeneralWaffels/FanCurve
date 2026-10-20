@@ -73,7 +73,7 @@ A Raycast-style glass search panel:
 - **Window snapping** without AeroSpace: halves, thirds, quarters, maximise, centre and next display.
 - **Create events by typing:** `event lunch with Sam tomorrow at 1pm for 45 min`. *Copy My Availability* copies your free times over the next three working days.
 - **Quick Notes:** jot something down straight from the palette (see below).
-- **Spotlight file search** inside the palette, useful when ⌘Space belongs to the palette.
+- **Spotlight file search** inside the palette: type anything and choose *Search Files*.
 - **[Obsidian](https://obsidian.md) integration**, like Raycast's Obsidian extension:
   - **Search notes** by title or by text, with a snippet showing the match.
   - **Capture to your daily note:** type a thought and choose *Append to Daily Note*. It works with any daily-note layout, which FanCurve detects from your existing notes.
@@ -124,25 +124,6 @@ A Raycast-style glass search panel:
 - **Placeholders:** `{clipboard}` `{date}` `{time}` `{datetime}` `{day}` `{uuid}`, and `{cursor}` for where the cursor lands.
 - **Search and paste (⌃⌥S)** into the app you were using.
 - **Password fields are never touched.**
-
-### AI autocomplete
-
-- **Suggestions as you type**, in any app, from a local model (llama.cpp running a GGUF model such as Gemma 4 E2B). Suggestions arrive in about 0.1 s on Apple Silicon, and nothing leaves your Mac.
-- **Keys:** Tab accepts the whole suggestion, ⌥→ accepts the next word, and Esc dismisses it. ⌃⌥A pauses or resumes.
-- **Context:** it uses the text before your cursor, the app you're in, and optionally the visible text in the window.
-- **Personalisation:** your writing-style prompt, plus examples of your own writing (lines you finish and suggestions you accept). Optionally it also learns names and terms that keep appearing on screen, checking every few minutes; it keeps vocabulary only, never whole sentences. All of it is stored locally.
-- **Skipped:** password fields, and any app you exclude.
-- **Works everywhere:** in apps that don't expose their text (VS Code, some browsers and Electron apps), FanCurve tracks what you type itself and shows the suggestion in a small bubble.
-- **Streaming and undo:** suggestions appear word by word, and Esc straight after accepting one takes it back.
-- **Draft a reply (⌃⌥R):** writes an answer to the email or chat on screen in your style; Tab inserts it.
-- **Styles per app:** for example casual in Messages, formal in Mail.
-- **Self-healing:** if llama-server crashes or stops answering, FanCurve restarts it.
-- **Also included:** emoji completion (`:smile` → 😄), autocorrect for misspelt words, short, medium or long suggestions, a choice of Tab or → to accept, a *Suggest now* shortcut, per-app switches, and word stats.
-- **On battery:** it can switch to Apple's on-device model, stopping llama.cpp to save power and about 3.5 GB of memory, or pause until you plug in.
-- **Setup:**
-  1. Install llama.cpp: `brew install llama.cpp`.
-  2. Open Settings → Autocomplete → Model and click **Download** next to Gemma 4 E2B. That's Google's official build, 3.3 GB, from Hugging Face; a 3.1 GB Unsloth build is also offered. FanCurve checks the download against its published SHA-256 and switches to it.
-  3. To use a different model, put any `.gguf` file in `~/Library/Application Support/FanCurve/Models` and pick it in Settings.
 
 ### Displays
 
@@ -207,16 +188,13 @@ All shortcuts can be changed in Settings. The defaults avoid AeroSpace's default
 
 | Action | Default |
 |---|---|
-| Command palette | ⌥Space (or ⌘Space, replacing Spotlight: Settings → Command Palette) |
+| Command palette | ⌥Space (Spotlight keeps ⌘Space) |
 | Launch favourite 1–9 | ⌃⌥1 … ⌃⌥9 |
 | Mute / unmute microphone | ⌃⌥M |
 | Join next meeting | ⌃⌥J |
 | Show schedule | ⌃⌥C |
 | Search snippets | ⌃⌥S |
 | Quick Notes | ⌃⌥N |
-| Pause / resume AI autocomplete | ⌃⌥A |
-| Draft a reply | ⌃⌥R |
-| Accept suggestion / next word / dismiss (undo right after) | Tab / ⌥→ / Esc |
 | Clipboard history | ⌃⌥V |
 | Window snapping | set your own |
 | AeroSpace: Half + Two Quarters (stacked) | ⌃⌥Q |

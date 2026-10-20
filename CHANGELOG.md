@@ -2,6 +2,12 @@
 
 FanCurve uses date-based versions (`YYYY.MM.DD.HHMM`). See [Releases](../../releases) for downloadable builds.
 
+## 2026-10-20
+
+### Removed
+- **AI autocomplete,** including the model download, the llama-server background process, ghost text, reply drafts and screen learning. It wasn't reliable enough, so FanCurve is simpler without it. Any downloaded model stays in `~/Library/Application Support/FanCurve/Models` until you delete it.
+- **The option to take over ⌘Space.** Spotlight keeps its shortcut, and the command palette stays on ⌥Space. If an earlier version had taken ⌘Space, the update gives it back to Spotlight automatically.
+
 ## 2026-09-27
 
 ### Added

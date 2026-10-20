@@ -8,7 +8,7 @@ import UniformTypeIdentifiers
 /// features are on. It never includes anything you've typed, copied or written in notes.
 @MainActor
 enum Diagnostics {
-    static func report(model: Model, autocomplete: Autocomplete, aero: AeroSpace, updater: Updater) -> String {
+    static func report(model: Model, aero: AeroSpace, updater: Updater) -> String {
         var out: [String] = []
         func line(_ k: String, _ v: Any?) { out.append("\(k): \(v.map { "\($0)" } ?? "–")") }
         func header(_ t: String) { out.append(""); out.append("## \(t)") }
@@ -32,10 +32,6 @@ enum Diagnostics {
 
         header("Features")
         line("Accessibility access", AXIsProcessTrusted())
-        line("Autocomplete", autocomplete.enabled ? "\(autocomplete.engine) · \(autocomplete.usingApple ? "Apple model" : autocomplete.modelFile) · paused \(autocomplete.paused)" : "off")
-        line("Autocomplete status", autocomplete.status)
-        line("llama-server", autocomplete.serverPath ?? "not installed")
-        line("Apple model available", Autocomplete.appleModelAvailable)
         line("AeroSpace", aero.installed ? "\(aero.version ?? "?") running \(aero.running)" : "not installed")
 
         header("Fan service log (last 60 lines)")
@@ -45,8 +41,8 @@ enum Diagnostics {
     }
 
     /// Asks where to save the report, then shows it in Finder.
-    static func export(model: Model, autocomplete: Autocomplete, aero: AeroSpace, updater: Updater) {
-        let text = report(model: model, autocomplete: autocomplete, aero: aero, updater: updater)
+    static func export(model: Model, aero: AeroSpace, updater: Updater) {
+        let text = report(model: model, aero: aero, updater: updater)
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "FanCurve Diagnostics \(Date().formatted(.iso8601.year().month().day())).txt"
         panel.allowedContentTypes = [.plainText]
@@ -71,14 +67,13 @@ enum Diagnostics {
 
 struct DiagnosticsSection: View {
     @EnvironmentObject var model: Model
-    @EnvironmentObject var autocomplete: Autocomplete
     @EnvironmentObject var aero: AeroSpace
     @EnvironmentObject var updater: Updater
 
     var body: some View {
         Section {
             LabeledContent("Diagnostics") {
-                Button("Export…") { Diagnostics.export(model: model, autocomplete: autocomplete, aero: aero, updater: updater) }
+                Button("Export…") { Diagnostics.export(model: model, aero: aero, updater: updater) }
             }
         } header: {
             Text("Troubleshooting")

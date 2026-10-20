@@ -69,37 +69,6 @@ struct EventParserTests {
     }
 }
 
-@Suite("Autocomplete text")
-@MainActor
-struct AutocompleteTextTests {
-    @Test func editDistance() {
-        #expect(Autocomplete.editDistance("adress", "address") == 1)
-        #expect(Autocomplete.editDistance("kitten", "sitting") == 3)
-        #expect(Autocomplete.editDistance("", "abc") == 3)
-    }
-
-    @Test func tidyDropsLeadingSpaceAfterSpace() {
-        #expect(Autocomplete.tidy(" there", after: "hello ") == "there")
-        #expect(Autocomplete.tidy(" there", after: "hello") == " there")
-        #expect(Autocomplete.tidy("a", after: "x ") == nil)
-        #expect(Autocomplete.tidy("one\ntwo", after: "x ") == "one two")
-    }
-
-    @Test func extractsNamesAndTerms() {
-        let terms = Autocomplete.extractTerms(from: "Hi Thijs, the FanCurve build for the M5 is ready. Then talk to Spike Reply on Monday.")
-        #expect(terms.contains("Thijs"))
-        #expect(terms.contains("FanCurve"))
-        #expect(terms.contains("M5"))
-        #expect(terms.contains("Spike Reply"))
-        #expect(!terms.contains("Monday"))
-        #expect(!terms.contains("Hi"))
-    }
-
-    @Test func ignoresVersionNumbers() {
-        #expect(!Autocomplete.extractTerms(from: "Released as v2026 today").contains("v2026"))
-    }
-}
-
 @Suite("Quicklinks and windows")
 @MainActor
 struct PaletteToolTests {

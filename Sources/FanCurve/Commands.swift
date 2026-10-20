@@ -20,7 +20,6 @@ final class CommandSource: PanelSource {
         let obsidian: Obsidian
         let quickNotes: QuickNotes
         let jiggler: MouseJiggler
-        let autocomplete: Autocomplete
         let clipboard: ClipboardHistory
         let quicklinks: Quicklinks
         let openSettings: () -> Void
@@ -192,13 +191,6 @@ final class CommandSource: PanelSource {
                       keywords: ["snippet", "text", "expand", "paste"]) {
                 LauncherPanel.shared.show(SnippetSource(store: snips)); return true
             },
-            PanelItem(id: "autocomplete", section: "FanCurve",
-                      title: !d.autocomplete.enabled ? "Turn On AI Autocomplete" : d.autocomplete.paused ? "Resume AI Autocomplete" : "Pause AI Autocomplete",
-                      subtitle: "Local model suggestions as you type", accessory: "⌃⌥A", symbol: "text.cursor", tint: .indigo,
-                      keywords: ["ai", "autocomplete", "suggestions", "cotypist", "typing"]) { [d] in
-                if d.autocomplete.enabled { d.autocomplete.paused.toggle() } else { d.autocomplete.enabled = true }
-                return true
-            },
             PanelItem(id: "jiggle", section: "FanCurve", title: d.jiggler.enabled ? "Turn Off Mouse Jiggler" : "Turn On Mouse Jiggler",
                       subtitle: "Keeps the Mac awake after \(Int(d.jiggler.idleMinutes)) min idle", symbol: "cursorarrow.motionlines", tint: .green,
                       keywords: ["jiggler", "mouse", "awake", "caffeine", "idle", "sleep"]) { [d] in d.jiggler.toggle(); return true },
@@ -276,7 +268,7 @@ final class CommandSource: PanelSource {
                 Self.run("/usr/bin/open", ["-a", "ScreenSaverEngine"]); return true
             },
             PanelItem(id: "sys.spotlight", section: "System", title: "Spotlight Search",
-                      subtitle: SpotlightTakeover.spotlightShortcutDisabled ? "Search files with Spotlight, right here" : "Open macOS Spotlight",
+                      subtitle: "Open macOS Spotlight",
                       symbol: "magnifyingglass", tint: .gray, keywords: ["spotlight", "search", "find", "files", "documents"]) {
                 FileSearchSource.openSpotlightOrSearch(); return true
             },
