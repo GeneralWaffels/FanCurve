@@ -17,7 +17,8 @@ switch args.first {
 case "sensors":
     print("CPU sensors (\(hw.cpuKeys.count)):", hw.cpuKeys.joined(separator: " "))
     print("GPU sensors (\(hw.gpuKeys.count)):", hw.gpuKeys.joined(separator: " "))
-    for s in TempSource.allCases { print(String(format: "%-34@ %.1f °C", s.label as NSString, hw.temperature(s) ?? .nan)) }
+    let snapshot = hw.sensorSnapshot()
+    for s in TempSource.allCases { print(String(format: "%-34@ %.1f °C", s.label as NSString, snapshot.temperature(s) ?? .nan)) }
     for f in hw.fans() { print("Fan \(f.id): \(Int(f.actual)) rpm (target \(Int(f.target)), range \(Int(f.min))–\(Int(f.max)), \(f.manual ? "manual" : "auto"))") }
     exit(0)
 
@@ -43,9 +44,7 @@ default:
 
 let interval = 2.0
 let hysteresis = 3.0          // °C below the activation point before handing back to macOS
-var smoothed: Double?
-var active = false            // true while we hold manual control
-var wantedSince: Date?        // when the curve first asked for fans while idle (spin-up delay)
+var controller = FanController(interval: interval, hysteresis: hysteresis)
 
 func log(_ msg: String) {
     let f = DateFormatter(); f.dateFormat = "yyyy-MM-dd HH:mm:ss"
@@ -55,12 +54,12 @@ var lastConfigMTime: Date?
 var config = Paths.loadConfig()
 
 func handBack(_ reason: String? = nil) {
-    if active || hw.fans().contains(where: \.manual) {
+    let wasActive = controller.active
+    if wasActive || hw.fans().contains(where: \.manual) {
         hw.setAllAuto()
-        if active { log("fans → macOS\(reason.map { " (\($0))" } ?? "")") }
+        if wasActive { log("fans → macOS\(reason.map { " (\($0))" } ?? "")") }
     }
-    active = false
-    wantedSince = nil
+    controller.reset()
 }
 
 var signalSources: [DispatchSourceSignal] = []
@@ -82,66 +81,31 @@ func reloadConfigIfChanged() {
 
 func tick() {
     reloadConfigIfChanged()
-    let raw = hw.temperature(config.source)
-
-    guard config.enabled else {
-        handBack("curve disabled")
-        Paths.save(DaemonStatus(updated: Date(), temp: raw, smoothedTemp: nil, targetRPM: nil, mode: "auto", message: "curve disabled"))
-        return
-    }
-    guard let temp = raw else {
-        handBack()
-        Paths.save(DaemonStatus(updated: Date(), temp: nil, smoothedTemp: nil, targetRPM: nil, mode: "error", message: "no temperature reading — macOS in control"))
-        return
-    }
-
-    // Exponential smoothing; rising temps react 3× faster than falling ones so we never lag behind a heat spike.
-    let tau = max(config.smoothing, 0.1) / (temp > (smoothed ?? temp) ? 3 : 1)
-    let alpha = 1 - exp(-interval / tau)
-    smoothed = smoothed.map { $0 + alpha * (temp - $0) } ?? temp
-    let t = smoothed!
-
+    let snapshot = hw.sensorSnapshot()
     let fans = hw.fans()
     let fanMin = fans.map(\.min).max() ?? 0
     let fanMax = fans.map(\.max).min() ?? 0
-    var mode = "curve"
-    var target: Double
 
-    if temp >= config.criticalTemp {
-        target = fanMax; mode = "critical"
-        if !active { log(String(format: "critical %.1f °C → fans max", temp)) }
-    } else {
-        target = config.rpm(at: t)
-        // Below the fan's minimum spin speed the curve means "let macOS idle the fans".
-        let wantActive = active ? config.rpm(at: t + hysteresis) >= fanMin : target >= fanMin
-        if !wantActive {
-            handBack(String(format: "%.1f °C, below curve minimum", t))
-            Paths.save(DaemonStatus(updated: Date(), temp: temp, smoothedTemp: t, targetRPM: nil, mode: "auto", message: "below curve minimum — macOS idle"))
-            return
-        }
-        // Spin-up delay: from idle, the curve must want fans continuously for spinUpDelay seconds.
-        if !active {
-            let since = wantedSince ?? Date()
-            wantedSince = since
-            let waited = Date().timeIntervalSince(since)
-            if waited < config.spinUpDelay {
-                if active || hw.fans().contains(where: \.manual) { hw.setAllAuto() }
-                Paths.save(DaemonStatus(updated: Date(), temp: temp, smoothedTemp: t, targetRPM: nil, mode: "auto",
-                                        message: String(format: "waiting — fans start in %.0f s if it stays warm", config.spinUpDelay - waited)))
-                return
-            }
-            log(String(format: "%.1f °C → fans on (%.0f rpm)", t, max(target, fanMin)))
-        }
-    }
-    target = min(max(target, fanMin), fanMax)
+    let wasActive = controller.active
+    let decision = controller.step(config: config, snapshot: snapshot, fanMin: fanMin, fanMax: fanMax)
 
-    do {
-        for f in fans { try hw.setManual(fan: f.id, rpm: target) }
-        active = true
-        Paths.save(DaemonStatus(updated: Date(), temp: temp, smoothedTemp: t, targetRPM: target, mode: mode, message: nil))
-    } catch {
-        handBack()
-        Paths.save(DaemonStatus(updated: Date(), temp: temp, smoothedTemp: t, targetRPM: nil, mode: "error", message: "\(error)"))
+    switch decision.action {
+    case .handBack:
+        if let msg = decision.logMessage { log(msg) }
+        if wasActive || fans.contains(where: \.manual) { hw.setAllAuto() }
+        Paths.save(decision.status)
+    case .waitForSpinUp:
+        if fans.contains(where: \.manual) { hw.setAllAuto() }
+        Paths.save(decision.status)
+    case .setManual(let rpm, _):
+        do {
+            for f in fans { try hw.setManual(fan: f.id, rpm: rpm) }
+            if let msg = decision.logMessage { log(msg) }
+            Paths.save(decision.status)
+        } catch {
+            handBack()
+            Paths.save(DaemonStatus(updated: Date(), temp: decision.status.temp, smoothedTemp: decision.status.smoothedTemp, targetRPM: nil, mode: "error", message: "\(error)"))
+        }
     }
 }
 

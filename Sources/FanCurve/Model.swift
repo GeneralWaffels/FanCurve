@@ -58,15 +58,11 @@ final class Model: ObservableObject {
     /// change, so the UI redraws at most once a second instead of for every sensor flicker.
     func refresh() {
         guard let hw else { return }
-        let cpu = hw.cpuTemps(), gpu = hw.gpuTemps()
+        let snapshot = hw.sensorSnapshot()
         func r(_ v: Double?) -> Double? { v.map { ($0 * 2).rounded() / 2 } }   // 0.5 °C steps
-        let t: [TempSource: Double?] = [
-            .cpuMax: r(cpu.max()),
-            .cpuAvg: r(cpu.isEmpty ? nil : cpu.reduce(0, +) / Double(cpu.count)),
-            .gpuMax: r(gpu.max()),
-            .hottest: r((cpu + gpu).max()),
-        ]
-        let newTemps = t.compactMapValues { $0 }
+        let newTemps = Dictionary(uniqueKeysWithValues: TempSource.allCases.compactMap { source in
+            r(snapshot.temperature(source)).map { (source, $0) }
+        })
         if newTemps != temps { temps = newTemps }
         let newFans = hw.fans().map { Fan(id: $0.id, actual: ($0.actual / 10).rounded() * 10, target: $0.target, min: $0.min, max: $0.max, manual: $0.manual) }
         if newFans != fans { fans = newFans }

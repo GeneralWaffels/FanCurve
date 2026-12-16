@@ -2,7 +2,7 @@ import Foundation
 
 /// What temperature the curve follows.
 public enum TempSource: String, Codable, CaseIterable, Identifiable {
-    case cpuMax, cpuAvg, gpuMax, hottest
+    case cpuMax, cpuAvg, gpuMax, hottest, smart
 
     public var id: String { rawValue }
     public var label: String {
@@ -11,6 +11,7 @@ public enum TempSource: String, Codable, CaseIterable, Identifiable {
         case .cpuAvg: return "CPU (average)"
         case .gpuMax: return "GPU (hottest)"
         case .hottest: return "CPU or GPU, whichever is hotter"
+        case .smart: return "Smart (CPU average + hotspot guard)"
         }
     }
 }
@@ -71,13 +72,12 @@ public final class Hardware {
     public func cpuTemps() -> [Double] { values(cpuKeys) }
     public func gpuTemps() -> [Double] { values(gpuKeys) }
 
+    public func sensorSnapshot() -> SensorSnapshot {
+        SensorSnapshot(cpuTemps: cpuTemps(), gpuTemps: gpuTemps())
+    }
+
     public func temperature(_ source: TempSource) -> Double? {
-        switch source {
-        case .cpuMax: return cpuTemps().max()
-        case .cpuAvg: let t = cpuTemps(); return t.isEmpty ? nil : t.reduce(0, +) / Double(t.count)
-        case .gpuMax: return gpuTemps().max()
-        case .hottest: return (cpuTemps() + gpuTemps()).max()
-        }
+        sensorSnapshot().temperature(source)
     }
 
     public func fans() -> [Fan] {
